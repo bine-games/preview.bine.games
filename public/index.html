@@ -118,7 +118,7 @@
             </div>
             <p id="install"></p>
             <div class="resourceLinks">
-              <button data-file="guide" class="text">How to play <svg><use href="#arrow"/></svg></button>
+              <button data-file="guide" class="text">Setup notes <svg><use href="#arrow"/></svg></button>
               <button data-file="gameplay" class="text">Gameplay data <svg><use href="#arrow"/></svg></button>
               <button data-file="checksums" class="text">SHA-256 <svg><use href="#download"/></svg></button>
             </div>
@@ -129,13 +129,26 @@
       <div class="note"><svg><use href="#lock"/></svg><span>For internal review only. Please keep these files and links within your team.</span></div>
     </section>
     <section id="admin" hidden>
-      <div class="row heading"><div><div class="label" id="release"></div><h1>Invitations</h1></div>
-        <button class="button primary" id="newInvite"><svg><use href="#plus"/></svg>New invitation</button>
+      <div id="invitationList">
+        <div class="row heading">
+          <div><div class="label" id="release"></div><h1 tabindex="-1">Invitations</h1></div>
+          <button class="button primary" id="newInvite"><svg><use href="#plus"/></svg>New invitation</button>
+        </div>
+        <div class="row filter">
+          <input type="search" id="search" placeholder="Find a publisher" aria-label="Filter publishers">
+          <button class="quiet" id="refresh">Refresh</button>
+        </div>
+        <div id="invitations"></div>
+        <p class="caption">Anyone with a shared link can use it. Access records belong to the invitation, including visits from colleagues and automated link previews.</p>
       </div>
-      <div class="row filter"><input type="search" id="search" placeholder="Find a publisher" aria-label="Filter publishers"><button class="quiet" id="refresh">Refresh</button></div>
+      <div id="invitationPage" hidden>
+        <div class="row detailNav">
+          <a href="/admin" id="backToList" class="text"><svg aria-hidden="true"><use href="#back"/></svg>All invitations</a>
+          <button class="quiet" id="detailRefresh">Refresh</button>
+        </div>
+        <div id="invitationContent"></div>
+      </div>
       <p class="warning" id="adminError" role="alert"></p>
-      <div id="invitations"></div>
-      <p class="caption">Access records belong to invitations. Automated link previews and colleagues using a shared link can both appear here. A file request doesn’t confirm a save, a view or a play session.</p>
     </section>
   </main>
   <footer class="wrap">

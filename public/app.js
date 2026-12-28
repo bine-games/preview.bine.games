@@ -32,9 +32,64 @@ async function request(action, credential, data = {}) {
   return json
 }
 
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const moves = new WeakMap()
+function motion(node, name) {
+  if (reducedMotion.matches || document.hidden || !node?.getClientRects().length) return Promise.resolve()
+  node.classList.remove('arriving', 'leaving')
+  node.classList.add(name)
+  const animation = node.getAnimations().find((effect) => effect.animationName === name)
+  return (animation?.finished.catch(() => {}) || Promise.resolve()).then(() => {
+    if (!node.getAnimations().some((effect) => effect !== animation && effect.animationName === name))
+      node.classList.remove(name)
+  })
+}
+
+// Coalesce rapid tab and history changes. Only the last destination replaces the outgoing view.
+function switchView(host, from, to, apply, instant = false) {
+  const active = moves.get(host)
+  if (active) {
+    if (!instant) {
+      active.to = to
+      active.apply = apply
+      return
+    }
+    moves.delete(host)
+    from?.classList.remove('leaving', 'arriving')
+  }
+  if (instant || from === to || reducedMotion.matches || document.hidden) {
+    apply()
+    return
+  }
+  const state = { to, apply }
+  const enter = () => {
+    if (moves.get(host) !== state) return
+    moves.delete(host)
+    state.apply()
+    motion(state.to, 'arriving')
+  }
+  moves.set(host, state)
+  if (from && from.getClientRects().length && (from.id !== 'waiting' || performance.now() > 350))
+    motion(from, 'leaving').then(enter)
+  else enter()
+}
 function show(view) {
-  for (const el of all('main>section')) el.hidden = el.id !== view
+  const previous = document.querySelector('main>section:not([hidden])')
   if (view === 'gate') $('robot').src = '/mail.webp'
+  switchView(
+    document.querySelector('main'),
+    previous,
+    $(view),
+    () => {
+      for (const section of all('main>section')) section.hidden = section.id !== view
+    },
+    view === 'waiting',
+  )
+}
+async function dismiss(dialog) {
+  if (!dialog.open || dialog.classList.contains('leaving')) return
+  await motion(dialog, 'leaving')
+  if (dialog.open) dialog.close()
 }
 
 function privateFile(url) {
@@ -76,11 +131,11 @@ async function reviewer() {
   $('winSize').textContent = 'ZIP · ' + Math.round(data.sizes.windows / 1048576) + ' MiB'
   $('linuxSize').textContent = 'TAR.GZ · ' + Math.round(data.sizes.linux / 1048576) + ' MiB'
   $('install').textContent =
-    'Extract the entire archive. Launch ' +
+    'Extract the full archive, then run ' +
     data.details.windows +
     ' on Windows or ' +
     data.details.linux +
-    ' on Linux. Keep the data folder next to the game.'
+    ' on Linux.'
   const file = (asset, download = false) => request('file', key, { asset, download, version: data.version })
   const fail = (error) => {
     if (error.status === 403) return unavailable(error)
@@ -93,10 +148,12 @@ async function reviewer() {
     start.disabled = true
     try {
       const media = await file('trailer')
-      if ($('trailer').hidden) return
+      if ($('trailer').hidden || $('trailer').classList.contains('leaving')) return
+      video.poster = $('poster').src
       video.src = privateFile(media.url)
       start.hidden = true
       video.hidden = false
+      motion(video, 'arriving')
       await video.play().catch(() => {}) // Safari can require a second tap on native controls.
     } catch (e) {
       fail(e)
@@ -135,16 +192,19 @@ async function reviewer() {
   let pages = [],
     index = 0,
     expiry = 0,
-    pending = null
+    pending = null,
+    slideRequest = 0
   async function loadSlide(number) {
-    const img = $('slide')
-    $('deckSpinner').hidden = false
+    const requestId = ++slideRequest
+    const spinner = $('deckSpinner')
+    spinner.hidden = false
     try {
       if (Date.now() >= expiry) {
         pending ||= file('deck').finally(() => {
           pending = null
         })
         const deck = await pending
+        if (requestId !== slideRequest) return
         if (!deck.pages?.length) throw new Error('Use the PDF button to open this edition.')
         pages = deck.pages.map(privateFile)
         expiry = Date.now() + (deck.expiresIn - 45) * 1000
@@ -152,28 +212,43 @@ async function reviewer() {
       index = Math.max(0, Math.min(number, pages.length - 1))
       $('prev').disabled = index === 0
       $('nextPage').disabled = index === pages.length - 1
+      const previous = $('slide')
+      if (previous.src !== pages[index] || !previous.naturalWidth) {
+        // Keep the previous slide in place until the next image has decoded.
+        const image = new Image()
+        image.src = pages[index]
+        await image.decode()
+        if (requestId !== slideRequest) return
+        image.alt = data.title + ' pitch deck, slide ' + (index + 1) + ' of ' + pages.length
+        image.id = 'slide'
+        image.onclick = expand
+        previous.replaceWith(image)
+        if (previous.naturalWidth && !reducedMotion.matches) {
+          previous.removeAttribute('id')
+          previous.alt = ''
+          previous.onclick = null
+          previous.className = 'oldSlide'
+          image.after(previous)
+          motion(previous, 'leaving').then(() => previous.remove())
+        } else motion(image, 'arriving')
+      }
       $('pageCount').textContent = index + 1 + ' / ' + pages.length
-      img.alt = data.title + ' pitch deck, slide ' + (index + 1) + ' of ' + pages.length
-      img.onload = () => {
-        $('deckSpinner').hidden = true
-      }
-      img.onerror = () => {
-        expiry = 0
-        $('deckSpinner').hidden = true
-        $('reviewError').textContent = 'Slide unavailable. Use the PDF button to open the deck.'
-      }
-      if (img.src === pages[index] && img.complete) $('deckSpinner').hidden = true
-      else img.src = pages[index]
-    } catch (e) {
-      $('deckSpinner').hidden = true
-      fail(e)
+      $('reviewError').textContent = ''
+    } catch (error) {
+      if (requestId !== slideRequest) return
+      expiry = 0
+      if (error.name === 'EncodingError')
+        fail(new Error('Slide unavailable. Use the PDF button to open the deck.'))
+      else fail(error)
+    } finally {
+      if (requestId === slideRequest) spinner.hidden = true
     }
   }
   $('prev').onclick = () => loadSlide(index - 1)
   $('nextPage').onclick = () => loadSlide(index + 1)
   const modal = $('slideModal')
   function expand() {
-    if (modal.open) return modal.close()
+    if (modal.open) return dismiss(modal)
     modal.append($('reader'))
     $('expand').setAttribute('aria-label', 'Close expanded slides')
     $('expand').querySelector('use').setAttribute('href', '#close')
@@ -211,10 +286,19 @@ async function reviewer() {
       if (a.dataset.page === page) a.setAttribute('aria-current', 'page')
       else a.removeAttribute('aria-current')
     }
-    $('trailer').hidden = page !== 'trailer'
-    $('build').hidden = page !== 'build'
-    $('pitch').hidden = page !== 'deck'
-    if (page === 'deck') loadSlide(index)
+    const panels = { trailer: $('trailer'), deck: $('pitch'), build: $('build') }
+    const current = Object.values(panels).find((panel) => !panel.hidden)
+    const incoming = panels[page]
+    if (page === 'deck' && current !== incoming) loadSlide(index)
+    switchView(
+      $('tabs'),
+      current,
+      incoming,
+      () => {
+        for (const panel of Object.values(panels)) panel.hidden = panel !== incoming
+      },
+      !current,
+    )
   }
   for (const link of all('nav a')) {
     link.href = '/' + link.dataset.page + '#' + key
@@ -269,7 +353,7 @@ const names = {
   access: 'Invitation opened',
   slides: 'Deck viewer',
   deck: 'Deck PDF',
-  guide: 'Play guide',
+  guide: 'Setup notes',
   trailer: 'Trailer stream',
   mp4: 'Trailer MP4',
   gameplay: 'Gameplay notice',
@@ -346,6 +430,9 @@ function admin() {
     selected = null
     clearTimeout(timeout)
     $('invitations').replaceChildren()
+    $('invitationContent').replaceChildren()
+    for (const dialog of all('dialog[open]')) dialog.close()
+    document.title = 'Private preview · Bine Games'
     $('logout').hidden = true
     show('waiting')
     if (token) await request('signout', token).catch(() => {})
@@ -355,55 +442,92 @@ function admin() {
     if (e.persisted) logout()
   })
   $('logout').onclick = logout
-  function invitationCard(inv, expanded) {
-    const card = el('details')
-    card.open = expanded
-    card.dataset.invite = inv.id
-    const title = el('summary')
+  const listSession = crypto.randomUUID()
+  history.scrollRestoration = 'manual'
+  const nativeNavigation = (e) => e.ctrlKey || e.shiftKey || e.metaKey || e.altKey || e.button !== 0
+  const detailPath = (id) => '/admin/invitations/' + id
+  const editionName = (inv) => (editions[inv.edition] || inv.edition) + ' deck'
+
+  function statusBadge(inv) {
+    const value = inv.revoked ? 'Revoked' : inv.events.length ? 'Used' : 'Ready'
+    return el('span', 'status ' + value.toLowerCase(), value)
+  }
+  function invitationRow(inv) {
+    const link = el('a', 'inviteRow')
+    link.href = detailPath(inv.id)
+    link.dataset.invite = inv.id
     const heading = el('div')
-    heading.append(el('h3', '', inv.name), el('small', '', (editions[inv.edition] || inv.edition) + ' deck'))
+    heading.append(el('h2', '', inv.name), el('small', '', editionName(inv)))
     const recent = inv.events[0]
-    const status = inv.revoked ? 'Revoked' : recent ? 'Used' : 'Ready'
     const last = el('div', 'last')
     last.append(
       el('small', '', inv.revoked ? 'Revoked' : recent ? eventName(recent) : 'Created'),
       date(inv.revoked || recent?.time || inv.created),
     )
-    title.append(heading, el('span', 'status ' + status.toLowerCase(), status), last, icon('next'))
-    card.append(title)
+    link.append(heading, statusBadge(inv), last, icon('next'))
+    link.onclick = (e) => {
+      if (nativeNavigation(e)) return
+      e.preventDefault()
+      openInvitation(inv.id)
+    }
+    return link
+  }
+  function linkButton(inv, page) {
+    const [image, name] = {
+      trailer: ['play', 'Trailer'],
+      deck: ['deck', 'Pitch deck'],
+      build: ['game', 'PC build'],
+    }[page]
+    const btn = el('button', 'linkButton')
+    btn.setAttribute('aria-label', 'Copy ' + page + ' link')
+    const label = el('span', 'copyLabel', 'Copy link')
+    label.append(icon('copy'))
+    btn.append(icon(image), el('span', 'linkName', name), label)
+    const url = site + '/' + page + '#' + inv.token
+    btn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(url)
+        notify('Copied the ' + page + ' link for ' + inv.name)
+      } catch {
+        window.prompt('Copy this private link', url)
+      }
+    }
+    return btn
+  }
+  function renderDetail(inv) {
+    const content = $('invitationContent')
+    const title = el('h1', '', inv?.name || 'Invitation unavailable')
+    title.tabIndex = -1
+    if (!inv) {
+      content.replaceChildren(
+        title,
+        el('p', 'caption', 'Return to all invitations to find the current links.'),
+      )
+      return
+    }
+    const heading = el('div', 'row detailHeading')
+    heading.append(title, statusBadge(inv))
+    const meta = el('p', 'detailMeta', editionName(inv) + ' · ' + $('release').textContent)
+    content.replaceChildren(heading, meta)
     if (!inv.revoked) {
       const actions = el('div', 'actions')
-      for (const page of tabs) {
-        const label = page === 'deck' ? 'deck' : page
-        const url = site + '/' + page + '#' + inv.token
-        const btn = el('button', 'button', 'Copy ' + label + ' link')
-        btn.prepend(icon('copy'))
-        btn.onclick = async () => {
-          try {
-            await navigator.clipboard.writeText(url)
-            notify('Copied the ' + label + ' link for ' + inv.name)
-          } catch {
-            window.prompt('Copy this private link', url)
-          }
-        }
-        actions.append(btn)
-      }
-      const revoke = el('button', 'quiet', 'Revoke access')
-      revoke.onclick = () => {
-        selected = inv
-        $('revokeText').textContent =
-          'All three links for ' + inv.name + ' will stop granting access immediately.'
-        $('revokeError').textContent = ''
-        $('revokeModal').showModal()
-      }
-      actions.append(revoke)
-      card.append(actions)
+      actions.append(...tabs.map((page) => linkButton(inv, page)))
+      content.append(actions)
+    } else {
+      content.append(
+        el(
+          'p',
+          'revokedNote',
+          'Access revoked ' + date(inv.revoked) + '. These links no longer grant access.',
+        ),
+      )
     }
-    if (inv.firstAccess)
-      card.append(el('p', 'caption', 'First access in the past 30 days · ' + date(inv.firstAccess)))
+    const activity = el('section', 'activity')
     const head = el('div', 'eventHead')
-    head.append(el('h3', '', 'Recent access'))
-    card.append(head)
+    head.append(el('h2', '', 'Recent access'))
+    activity.append(head)
+    if (inv.firstAccess)
+      activity.append(el('p', 'firstSeen', 'First access in the past 30 days · ' + date(inv.firstAccess)))
     const events = el('div', 'events')
     const wait = new Map()
     for (const entry of inv.events) {
@@ -413,7 +537,7 @@ function admin() {
       stamp.title = stamp.dateTime
       const label = el('span', '', entry.size ? 'Requested' : 'Access granted')
       if (entry.size) wait.set(entry.ref, { label, size: entry.size })
-      line.append(stamp, el('span', '', eventName(entry)), label)
+      line.append(el('span', 'eventName', eventName(entry)), stamp, label)
       events.append(line)
     }
     if (inv.events.length === 50)
@@ -447,16 +571,26 @@ function admin() {
       head.append(button)
       events.append(help)
     }
-    card.append(events)
-    return card
+    activity.append(events)
+    const manage = el('div', 'row manageInvite')
+    manage.append(el('span', '', 'Created ' + date(inv.created)))
+    if (!inv.revoked) {
+      const revoke = el('button', 'quiet', 'Revoke access')
+      revoke.onclick = () => {
+        selected = inv
+        $('revokeText').textContent =
+          'All three links for ' + inv.name + ' will stop granting access immediately.'
+        $('revokeError').textContent = ''
+        $('revokeModal').showModal()
+      }
+      manage.append(revoke)
+    }
+    content.append(activity, manage)
   }
-  function render(openId) {
+  function renderList() {
     const q = $('search').value.toLowerCase().trim()
     const rows = invites.filter((i) => i.name.toLowerCase().includes(q))
-    const opened = new Set([...all('#invitations details[open]')].map((i) => i.dataset.invite))
-    $('invitations').replaceChildren(
-      ...rows.map((inv) => invitationCard(inv, inv.id === openId || opened.has(inv.id))),
-    )
+    $('invitations').replaceChildren(...rows.map(invitationRow))
     if (!rows.length)
       $('invitations').append(
         el(
@@ -468,6 +602,56 @@ function admin() {
         ),
       )
   }
+  function render(navigate = false) {
+    const previous = $('invitationList').hidden ? $('invitationPage') : $('invitationList')
+    const match = location.pathname.match(/^\/admin\/invitations\/([a-f0-9]{32})\/?$/)
+    const detail = Boolean(match)
+    const target = detail ? $('invitationPage') : $('invitationList')
+    switchView(
+      $('admin'),
+      previous,
+      target,
+      () => {
+        if (!owner) return
+        $('invitationList').hidden = detail
+        $('invitationPage').hidden = !detail
+        $('adminError').textContent = ''
+        document.title = (detail ? 'Invitation' : 'Invitations') + ' · Bine Games'
+        if (detail) renderDetail(invites.find((i) => i.id === match[1]))
+        else {
+          $('invitationContent').replaceChildren()
+          renderList()
+        }
+        if (!navigate) return
+        const returning = !detail && history.state?.listSession === listSession
+        const row = returning && [...all('.inviteRow')].find((r) => r.dataset.invite === history.state.row)
+        const target =
+          row || $('admin').querySelector(detail ? '#invitationContent h1' : '#invitationList h1')
+        target.focus({ preventScroll: true })
+        window.scrollTo(0, returning ? history.state.scroll : 0)
+      },
+      !navigate && !moves.has($('admin')),
+    )
+  }
+  function openInvitation(id) {
+    history.replaceState({ listSession, row: id, scroll: window.scrollY }, '', '/admin')
+    history.pushState({ fromList: listSession }, '', detailPath(id))
+    render(true)
+  }
+  $('backToList').onclick = (e) => {
+    if (nativeNavigation(e)) return
+    e.preventDefault()
+    if (history.state?.fromList === listSession) history.back()
+    else {
+      history.replaceState(null, '', '/admin')
+      render(true)
+    }
+  }
+  window.addEventListener('popstate', () => {
+    if (!owner) return
+    for (const dialog of all('dialog[open]')) dialog.close()
+    render(true)
+  })
   async function refresh() {
     const result = await request('list', owner)
     invites = result.invites
@@ -542,18 +726,18 @@ function admin() {
       else btn.disabled = false
     }
   }
-  $('refresh').onclick = async () => {
-    $('refresh').disabled = true
+  $('refresh').onclick = $('detailRefresh').onclick = async () => {
+    $('refresh').disabled = $('detailRefresh').disabled = true
     try {
       await refresh()
       notify('Invitations updated')
     } catch (error) {
       $('adminError').textContent = error.message
     } finally {
-      $('refresh').disabled = false
+      $('refresh').disabled = $('detailRefresh').disabled = false
     }
   }
-  $('search').oninput = () => render()
+  $('search').oninput = renderList
   $('newInvite').onclick = () => {
     $('publisher').value = ''
     $('edition').value = 'deck'
@@ -578,9 +762,8 @@ function admin() {
         edition: $('edition').value,
       })
       invites.unshift({ ...invite, events: [] })
-      $('search').value = ''
-      $('createModal').close()
-      render(invite.id)
+      await dismiss($('createModal'))
+      if (owner) openInvitation(invite.id)
       notify('Links ready. Nothing has been sent.')
     } catch (error) {
       $('createError').textContent = error.message
@@ -592,9 +775,13 @@ function admin() {
     $('confirmRevoke').disabled = true
     try {
       const { invite } = await request('revoke', owner, { id: selected.id })
-      invites = invites.map((v) => (v.id === invite.id ? { ...invite, events: v.events } : v))
-      $('revokeModal').close()
+      invites = invites.map((v) =>
+        v.id === invite.id ? { ...invite, events: v.events, firstAccess: v.firstAccess } : v,
+      )
+      selected = null
+      await dismiss($('revokeModal'))
       render()
+      motion($('invitationContent'), 'arriving')
       notify('Invitation revoked')
     } catch (error) {
       $('revokeError').textContent = error.message
@@ -604,7 +791,12 @@ function admin() {
   }
 }
 
-for (const button of all('[data-close]')) button.onclick = () => button.closest('dialog').close()
+for (const button of all('[data-close]')) button.onclick = () => dismiss(button.closest('dialog'))
+for (const dialog of all('dialog'))
+  dialog.addEventListener('cancel', (e) => {
+    e.preventDefault()
+    dismiss(dialog)
+  })
 $('privacy').onclick = () => $('privacyModal').showModal()
 $('retry').onclick = () => location.reload()
 if (window.top !== window.self) unavailable({ status: 403 })
