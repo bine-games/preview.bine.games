@@ -46,11 +46,9 @@
         <a class="button primary" id="home" href="https://bine.games/">Visit the studio <svg><use href="#arrow"/></svg></a>
         <button class="button primary" id="retry" hidden>Try again</button>
         <form id="login" hidden>
-          <label for="ownerKey">Owner key</label>
-          <div class="loginLine">
-            <input type="password" id="ownerKey" required autocomplete="current-password" spellcheck="false" placeholder="Paste your key">
-            <button class="button primary">Sign in</button>
-          </div>
+          <button id="passkey" class="button primary" type="submit">
+            <svg aria-hidden="true"><use href="#lock"/></svg><span id="passkeyText">Sign in with a passkey</span>
+          </button>
           <p role="alert" class="warning" id="loginError"></p>
         </form>
       </div>

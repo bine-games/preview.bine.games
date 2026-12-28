@@ -115,8 +115,7 @@ dialog .row,dialog form .button{margin-top:24px}
 input,select{display:block;background:var(--ink);min-width:0;width:100%;border-radius:12px;padding:12px 16px;border:1px solid #b9aaff57;min-height:50px}
 select{appearance:auto}
 label{display:block;margin:20px 0 7px;color:var(--mid);font-size:15px}
-.loginLine{display:flex;gap:12px}
-.loginLine button{flex:none}
+#passkey{margin-top:28px;max-width:100%}
 .heading h1{margin-top:12px}
 .filter{margin:34px 0 18px}
 .filter input{max-width:375px;background:#222044}
@@ -207,8 +206,7 @@ details[open] summary>svg{transform:rotate(90deg)}
   .gate h1{font-size:clamp(32px,10vw,43px);margin:12px 0 17px}
   .art{width:70%;max-width:290px}
   .gate .intro>.button{margin-top:24px}
-  .loginLine{flex-wrap:wrap}
-  .loginLine button{width:100%}
+  #passkey{width:100%}
   .filePair{grid-template-columns:1fr;margin:18px 0;gap:11px}
   .file{padding:13px 16px;gap:14px}
   .file span{display:flex;flex-direction:column;gap:2px}
