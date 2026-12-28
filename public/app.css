@@ -331,3 +331,19 @@ main:has(#admin:not([hidden])){justify-content:flex-start;padding-top:clamp(16px
   *,*:before,*:after,dialog::backdrop{transition:none!important;animation:none!important}
   .primary:hover,.primary:active,#start:hover #poster,#start:hover .playButton{transform:none}
 }
+
+/* The transparent drawing has overscan for the hammer. Only the finished sign
+   uses the 1080 × 600 frame that travels to the title in the page. */
+body:has(#waiting:not([hidden]))>header,body:has(#waiting:not([hidden]))>footer{visibility:hidden}
+html.assembling{overflow:hidden}
+.assembling #titleArt{visibility:hidden}
+#opening{display:grid;place-items:center;position:fixed;inset:0;width:100%;height:100%;z-index:20;overflow:hidden;isolation:isolate;transition:none}
+#opening::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 49%,#51377e 0%,#322658 35%,var(--ink) 78%);transition:opacity .4s ease-in-out .09s}
+#openingMark{display:block;position:relative;top:3%;width:min(84vw,92svh,920px);aspect-ratio:1080/600;pointer-events:none}
+#openingImage{display:block;position:absolute;left:-25%;top:-150%;width:150%;height:275%;opacity:0}
+#opening.playing #openingImage{opacity:1}
+.skipIntro{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:8px;min-height:42px;border:1px solid var(--edge);background:#16153055;color:var(--mid);border-radius:30px;padding:8px 17px;font-size:14px;font-weight:720;transition:opacity .14s,color .2s,border-color .2s}
+.skipIntro svg{width:16px;color:var(--amber)}
+#opening:hover .skipIntro{border-color:#c4b6ff75;color:var(--paper)}
+#opening.landing::before,#opening.landing .skipIntro{opacity:0}
+@media(prefers-reduced-motion:reduce){#opening{display:none}.assembling #titleArt{visibility:visible}}

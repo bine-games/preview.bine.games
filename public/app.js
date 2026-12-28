@@ -115,10 +115,91 @@ function unavailable(error) {
   show('gate')
 }
 
+// A local tab preference only. Never put an invitation or publisher name in storage.
+function wantsOpening() {
+  if (document.hidden || reducedMotion.matches || !Element.prototype.animate) return false
+  try {
+    return !sessionStorage.getItem('opening-seen')
+  } catch {
+    return false
+  }
+}
+
+function playOpening(url) {
+  try {
+    sessionStorage.setItem('opening-seen', '1')
+  } catch {
+    return
+  }
+  const cover = $('opening')
+  const mark = $('openingMark')
+  const image = $('openingImage')
+  const destination = $('titleArt')
+  const content = all('body > header, body > main, body > footer')
+  const events = new AbortController()
+  const on = (node, type, fn) => node.addEventListener(type, fn, { signal: events.signal })
+  let flight
+  let timer
+  function finish() {
+    if (events.signal.aborted) return
+    events.abort()
+    clearTimeout(timer)
+    flight?.cancel()
+    for (const section of content) section.inert = false
+    document.documentElement.classList.remove('assembling')
+    cover.hidden = true
+    cover.classList.remove('landing', 'playing')
+    image.removeAttribute('src')
+  }
+  function dock() {
+    // Read both positions after fonts, the requested panel and mobile layout have settled.
+    const from = mark.getBoundingClientRect()
+    const to = destination.getBoundingClientRect()
+    cover.classList.add('landing')
+    const dx = to.x + to.width / 2 - from.x - from.width / 2
+    const dy = to.y + to.height / 2 - from.y - from.height / 2
+    const hasTarget = to.width && to.height && to.bottom > 0 && to.top < innerHeight
+    flight = mark.animate(
+      hasTarget
+        ? [{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(${to.width / from.width})` }]
+        : [{ opacity: 1 }, { opacity: 0 }],
+      { duration: 540, easing: 'cubic-bezier(.55,0,.15,1)', fill: 'forwards' },
+    )
+    flight.finished.then(finish, finish)
+    timer = setTimeout(finish, 720)
+  }
+  on(cover, 'click', finish)
+  on(window, 'keydown', (event) => {
+    if (['Escape', 'Enter', ' '].includes(event.key)) event.preventDefault()
+    finish()
+  })
+  on(window, 'popstate', finish)
+  on(window, 'pagehide', finish)
+  on(document, 'visibilitychange', finish)
+  on(reducedMotion, 'change', finish)
+  on(window, 'resize', () => {
+    if (flight) finish()
+  })
+  on(image, 'error', finish)
+  on(image, 'load', () => {
+    clearTimeout(timer)
+    if (document.hidden || reducedMotion.matches) return finish()
+    cover.classList.add('playing')
+    timer = setTimeout(dock, 1770)
+  })
+  // Never let a slow or missing optional image hold the invitation open.
+  timer = setTimeout(finish, 1000)
+  document.documentElement.classList.add('assembling')
+  for (const section of content) section.inert = true
+  cover.hidden = false
+  image.src = url
+}
+
 async function reviewer() {
   if (!key) return show('gate')
   if (!/^[a-f0-9]{32}\.[\w-]{43}$/.test(key)) return unavailable({ status: 403 })
-  const data = await request('open', key, { page: activePage() })
+  const opening = wantsOpening()
+  const data = await request('open', key, { page: activePage(), opening })
   document.title = data.title + ' · Bine Games'
   $('titleArt').src = privateFile(data.logo)
   $('titleArt').alt = data.title
@@ -315,6 +396,16 @@ async function reviewer() {
   }
   selectPage()
   show('review')
+  if (opening && data.opening && wantsOpening()) {
+    // Optional title animation must never replace working materials with an error page.
+    try {
+      playOpening(privateFile(data.opening))
+    } catch {
+      $('opening').hidden = true
+      document.documentElement.classList.remove('assembling')
+      for (const section of all('body > header, body > main, body > footer')) section.inert = false
+    }
+  }
 }
 
 const el = (tag, cls, text) => {
