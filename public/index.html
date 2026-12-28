@@ -1,12 +1,180 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#12122a">
-<title>Private preview · Bine Games</title>
-<link rel="icon" href="/favicon.svg">
-<style>@font-face{font-family:Manrope;src:url(/Manrope.woff2)}body{font-family:Manrope,sans-serif;background:#12122a;color:#fcfcff;margin:0;display:grid;min-height:100svh;place-items:center;text-align:center}a{color:#ffcb62}main{padding:2em}</style>
-<main><a href="https://bine.games/"><img src="/logo.svg" alt="Bine Games" width="129" height="36"></a><h1>Private preview</h1><p>Use the invitation you received from Bine Games.</p><a href="mailto:contact@bine.games">contact@bine.games</a></main>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#12122b">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://bine-publisher-preview.fra1.digitaloceanspaces.com; media-src https://bine-publisher-preview.fra1.digitaloceanspaces.com; connect-src https://faas-fra1-afec6ce7.doserverless.co">
+  <title>Private preview · Bine Games</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="preload" href="/Manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4q0-2 2-.9l13 8q1.5.9 0 1.8l-13 8Q6 22 6 20Z" stroke="none" fill="currentColor"/></symbol>
+    <symbol id="deck" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="m9 21 3-4 3 4m-7-9 3-3 2 2 3-3"/></symbol>
+    <symbol id="game" viewBox="0 0 24 24"><path d="M8 6h8c2.9 0 4.1 2.6 5.1 7.5 1.3 6.4-1.8 7.6-5.2 3.1H8c-3.4 4.5-6.5 3.3-5.2-3.1C3.8 8.6 5.1 6 8 6Zm0 3.5v4m-2-2h4m5 .8h.1m2.1-2.1h.1"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="fullIcon" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V5q0-2 2-2h8q2 0 2 2"/></symbol>
+    <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 4.5 10 3.4v8H2zM11.6 3.2 22 1.8v9.6H11.6zM2 13h8v7.6l-8-1.1zm9.6 0H22v9.2l-10.4-1.4z"/></symbol>
+    <symbol id="linux" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m7 9 3 3-3 3m6 0h4"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></symbol>
+  </svg>
+  <header class="wrap">
+    <a class="brand" href="https://bine.games/" aria-label="Bine Games studio"><img src="/logo.svg" alt="Bine Games" width="104" height="29"></a>
+    <span class="context" id="context"><svg><use href="#lock"/></svg><span id="contextText">Private preview</span></span>
+    <button class="quiet" id="logout" hidden>Sign out</button>
+  </header>
+  <main class="wrap" id="main">
+    <section id="waiting" class="busy" role="status"><span class="spinner"></span>Opening preview…</section>
+    <noscript>Enable JavaScript to open your invitation, or email contact@bine.games for help.</noscript>
+    <section id="gate" class="gate" hidden>
+      <div class="intro">
+        <div class="label" id="gateLabel">Bine Games</div>
+        <h1 id="gateTitle">Private preview</h1>
+        <p id="gateText">Open the link in your invitation to watch the trailer, read the pitch or try the game.</p>
+        <a class="button primary" id="home" href="https://bine.games/">Visit the studio <svg><use href="#arrow"/></svg></a>
+        <button class="button primary" id="retry" hidden>Try again</button>
+        <form id="login" hidden>
+          <label for="ownerKey">Owner key</label>
+          <div class="loginLine">
+            <input type="password" id="ownerKey" required autocomplete="current-password" spellcheck="false" placeholder="Paste your key">
+            <button class="button primary">Sign in</button>
+          </div>
+          <p role="alert" class="warning" id="loginError"></p>
+        </form>
+      </div>
+      <div class="art" aria-hidden="true">
+        <svg viewBox="0 0 540 340" class="orbit"><path d="M0 207Q94 187 85 245C74 301-39 219 128 182C272 153 373 295 487 130C545 40 477 59 480 93Q481 122 537 72"/></svg>
+        <i class="spark"></i><i class="spark"></i><i class="spark"></i>
+        <img alt="" id="robot" width="794" height="815">
+      </div>
+    </section>
+    <section id="review" hidden>
+      <div class="hero">
+        <div class="identity">
+          <h1><img id="titleArt" alt="" width="2016" height="1120"></h1>
+          <div class="about">
+            <p class="tagline" id="tagline"></p>
+            <p class="summary" id="summary"></p>
+          </div>
+        </div>
+        <div class="screen">
+          <nav aria-label="Preview materials" id="tabs">
+            <a data-page="trailer"><svg><use href="#play"/></svg>Trailer</a>
+            <a data-page="deck"><svg><use href="#deck"/></svg>Pitch deck</a>
+            <a data-page="build"><svg><use href="#game"/></svg>PC build</a>
+          </nav>
+          <div id="trailer" hidden>
+            <div class="frame">
+              <button id="start" aria-label="Play trailer">
+                <img id="poster" alt="">
+                <span class="playButton"><svg><use href="#play"/></svg></span>
+                <span id="duration"></span>
+              </button>
+              <video id="video" controls playsinline preload="none" hidden>Your browser cannot play this trailer.</video>
+            </div>
+            <div class="row supporting">
+              <span>Full HD <span class="muted">·</span> 1080p</span>
+              <button class="text" data-file="trailer" data-download>Download MP4 <svg><use href="#download"/></svg></button>
+            </div>
+          </div>
+          <div id="pitch" hidden>
+            <div id="reader">
+              <div class="frame" id="slideStage">
+                <img id="slide" alt="">
+                <div class="spinner" id="deckSpinner" role="status" aria-label="Opening slide"></div>
+              </div>
+              <div class="row supporting">
+                <div class="row pages">
+                  <button id="prev" class="icon" aria-label="Previous slide"><svg><use href="#back"/></svg></button>
+                  <span id="pageCount" aria-live="polite"></span>
+                  <button id="nextPage" class="icon" aria-label="Next slide"><svg><use href="#next"/></svg></button>
+                </div>
+                <div class="row tools">
+                  <button class="text" data-file="deck" data-download>PDF <svg><use href="#download"/></svg></button>
+                  <button id="expand" class="icon" aria-label="Expand slides"><svg><use href="#fullIcon"/></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="build" hidden>
+            <div class="buildTitle"><h2>Play the preview</h2><span class="version" id="version"></span></div>
+            <div class="filePair">
+              <button class="file" data-file="windows">
+                <svg><use href="#windows"/></svg><span>Windows<small id="winSize"></small></span><svg><use href="#download"/></svg>
+              </button>
+              <button class="file" data-file="linux">
+                <svg><use href="#linux"/></svg><span>Linux<small id="linuxSize"></small></span><svg><use href="#download"/></svg>
+              </button>
+            </div>
+            <p id="install"></p>
+            <div class="resourceLinks">
+              <button data-file="guide" class="text">How to play <svg><use href="#arrow"/></svg></button>
+              <button data-file="gameplay" class="text">Gameplay data <svg><use href="#arrow"/></svg></button>
+              <button data-file="checksums" class="text">SHA-256 <svg><use href="#download"/></svg></button>
+            </div>
+          </div>
+          <p id="reviewError" class="warning" role="alert"></p>
+        </div>
+      </div>
+      <div class="note"><svg><use href="#lock"/></svg><span>For internal review only. Please keep these files and links within your team.</span></div>
+    </section>
+    <section id="admin" hidden>
+      <div class="row heading"><div><div class="label" id="release"></div><h1>Invitations</h1></div>
+        <button class="button primary" id="newInvite"><svg><use href="#plus"/></svg>New invitation</button>
+      </div>
+      <div class="row filter"><input type="search" id="search" placeholder="Find a publisher" aria-label="Filter publishers"><button class="quiet" id="refresh">Refresh</button></div>
+      <p class="warning" id="adminError" role="alert"></p>
+      <div id="invitations"></div>
+      <p class="caption">Access records belong to invitations. Automated link previews and colleagues using a shared link can both appear here. A file request doesn’t confirm a save, a view or a play session.</p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="mailto:contact@bine.games" class="text">contact@bine.games <svg><use href="#arrow"/></svg></a>
+    <span>© 2026 LLC “BINE”</span>
+    <button id="privacy" class="quiet">Privacy</button>
+  </footer>
+  <dialog id="privacyModal" aria-labelledby="privacyTitle">
+    <button class="icon exit" aria-label="Close" data-close><svg><use href="#close"/></svg></button>
+    <div class="label">Bine Games</div><h2 id="privacyTitle">Preview privacy</h2>
+    <p>LLC “BINE” (Ukraine, 45011447) runs this private preview. We use the invitation assigned to your team to grant, troubleshoot and revoke access.</p>
+    <p>We keep the team name and invitation status to manage shared access. For up to 30 days we keep the time of successful access and file requests against that invitation. These records help us secure and deliver the preview. We don’t record playback progress or use advertising or session recording tools.</p>
+    <p>DigitalOcean hosts the preview in Frankfurt. It processes network details such as IP addresses to serve content. We configure file transfer logs to expire after two days. Cloudflare helps secure the site and may set a short-lived security cookie.</p>
+    <p>Our basis for processing is our legitimate interest in securing and delivering confidential material. You can object, request access or deletion, or ask about safeguards for international processing at <a href="mailto:contact@bine.games">contact@bine.games</a>. You can also contact your local data protection authority.</p>
+    <p>Optional gameplay data is handled separately. The PC build tab links to its notice.</p>
+  </dialog>
+  <dialog id="createModal" aria-labelledby="createTitle">
+    <button class="icon exit" aria-label="Close" data-close><svg><use href="#close"/></svg></button>
+    <h2 id="createTitle">New invitation</h2>
+    <form id="create">
+      <label for="publisher">Publisher or team</label>
+      <input id="publisher" placeholder="Publisher name" maxlength="64" autocomplete="off" required>
+      <label for="edition">Pitch deck</label>
+      <select id="edition"></select>
+      <p>Anyone with a link can open this preview until you revoke the invitation. No email is sent.</p>
+      <p id="createError" class="warning" role="alert"></p>
+      <button class="button primary">Create links</button>
+    </form>
+  </dialog>
+  <dialog id="revokeModal" aria-labelledby="revokeTitle">
+    <h2 id="revokeTitle">Revoke access?</h2>
+    <p id="revokeText"></p>
+    <p>Previously issued file links may work for up to 10 minutes. This won’t remove files already downloaded.</p>
+    <p id="revokeError" class="warning" role="alert"></p>
+    <div class="row"><button class="button" data-close>Cancel</button><button class="button danger" id="confirmRevoke">Revoke access</button></div>
+  </dialog>
+  <dialog id="slideModal" aria-label="Pitch deck"></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
 </html>
