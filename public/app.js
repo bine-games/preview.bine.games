@@ -294,6 +294,11 @@ async function usePasskey(options, create) {
   if (!window.PublicKeyCredential || !navigator.credentials)
     throw new Error('Open this page in a browser that supports passkeys.')
   const publicKey = { ...options, challenge: decodeBytes(options.challenge) }
+  if (options.allowCredentials)
+    publicKey.allowCredentials = options.allowCredentials.map((descriptor) => ({
+      ...descriptor,
+      id: decodeBytes(descriptor.id),
+    }))
   if (options.user) publicKey.user = { ...options.user, id: decodeBytes(options.user.id) }
   const credential = await navigator.credentials[create ? 'create' : 'get']({ publicKey })
   if (!credential) throw new Error('No passkey was selected. Try again.')
@@ -473,15 +478,45 @@ function admin() {
     $('adminError').textContent = ''
     render()
   }
+  // Prepare the challenge ahead of the tap so Safari can invoke the provider
+  // directly from the user's gesture, even on a slow connection.
+  let prepared = null
+  let preparing = false
+  async function preparePasskey() {
+    const btn = $('passkey')
+    if (preparing || owner) return
+    preparing = true
+    btn.disabled = true
+    prepared = null
+    try {
+      const start = Date.now()
+      const result = createPasskey
+        ? await request('setup-options', setup)
+        : await request('signin-options', setup, { selectPasskey: true })
+      prepared = { ...result, until: start + 100000 }
+    } catch (error) {
+      $('loginError').textContent = error.message
+    } finally {
+      preparing = false
+      btn.disabled = false
+    }
+  }
+  preparePasskey()
   $('login').onsubmit = async (e) => {
     e.preventDefault()
     const btn = $('passkey')
     $('loginError').textContent = ''
+    if (!prepared || prepared.until <= Date.now()) {
+      await preparePasskey()
+      if (prepared) $('loginError').textContent = 'Ready. Tap the button again to continue.'
+      return
+    }
+    const { publicKey, ticket } = prepared
+    prepared = null
     btn.disabled = true
     try {
+      const credential = await usePasskey(publicKey, createPasskey)
       if (createPasskey) {
-        const options = await request('setup-options', setup)
-        const credential = await usePasskey(options.publicKey, true)
         await request('setup', setup, { credential })
         createPasskey = false
         $('gateTitle').textContent = 'Confirm your passkey'
@@ -489,8 +524,6 @@ function admin() {
         $('passkeyText').textContent = 'Sign in with a passkey'
         return
       }
-      const { publicKey, ticket } = await request('signin-options', setup)
-      const credential = await usePasskey(publicKey, false)
       const result = await request('signin', setup, { credential, ticket })
       setup = ''
       owner = result.session
@@ -502,10 +535,11 @@ function admin() {
       if (owner) return logout()
       $('loginError').textContent =
         error.name === 'NotAllowedError' || error.name === 'AbortError'
-          ? 'No passkey was selected. You can try again.'
+          ? 'Sign-in didn’t finish. Choose the Bine Games passkey in your password manager.'
           : error.message
     } finally {
-      btn.disabled = false
+      if (!owner) await preparePasskey()
+      else btn.disabled = false
     }
   }
   $('refresh').onclick = async () => {
