@@ -83,7 +83,20 @@ nav a[aria-current]:after{opacity:1;transform:scaleX(1)}
 .muted{opacity:.6}
 .note{color:var(--soft);font-size:14px;justify-content:start;margin-top:clamp(34px,6vh,76px);gap:10px}
 .note svg{color:#ad96e9}
-.pages,.tools{gap:14px}
+.pages{gap:14px}
+#reader{container-type:inline-size}
+.deckControls{gap:16px}
+.deckDownloads{margin-left:auto;gap:24px}
+.deckDownloads .text{display:flex;align-items:center;gap:9px;text-align:left;line-height:1.28}
+.deckDownloads small{display:block;margin-top:3px;color:var(--soft);font-size:11px;font-weight:600}
+.deckControls .icon{flex:none}
+@container (max-width:510px){
+  .deckControls{display:grid;grid-template-columns:1fr auto;row-gap:12px}
+  .deckControls .pages{justify-content:flex-start}
+  .deckDownloads{grid-column:1 / -1;grid-row:2;justify-content:flex-start;margin:0;gap:10px}
+  .deckDownloads .text{flex:1 1 auto;background:var(--inset);border:1px solid var(--edge);border-radius:12px;padding:10px 13px}
+  .deckDownloads .text:hover{background:var(--panel);border-color:var(--soft)}
+}
 #pageCount{min-width:56px;text-align:center;font-variant-numeric:tabular-nums}
 #slideStage{touch-action:pan-y pinch-zoom}
 #slide{cursor:zoom-in}
@@ -249,7 +262,7 @@ main:has(#admin:not([hidden])){justify-content:flex-start;padding-top:clamp(16px
   #install{font-size:14px}
   .resourceLinks{font-size:13px;gap:1px 12px}
   .resourceLinks .text{gap:5px}
-  .pages,.tools{gap:8px}
+  .pages{gap:8px}
   #slideModal{width:97vw}
   #slideModal .supporting{padding-inline:4px}
   .heading h1{font-size:33px}

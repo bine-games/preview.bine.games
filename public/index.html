@@ -97,16 +97,21 @@
                 <img id="slide" alt="">
                 <div class="spinner" id="deckSpinner" role="status" aria-label="Opening slide"></div>
               </div>
-              <div class="row supporting">
+              <div class="row supporting deckControls">
                 <div class="row pages">
                   <button id="prev" class="icon" aria-label="Previous slide"><svg><use href="#back"/></svg></button>
                   <span id="pageCount" aria-live="polite"></span>
                   <button id="nextPage" class="icon" aria-label="Next slide"><svg><use href="#next"/></svg></button>
                 </div>
-                <div class="row tools">
-                  <button class="text" data-file="deck" data-download>PDF <svg><use href="#download"/></svg></button>
-                  <button id="expand" class="icon" aria-label="Expand slides"><svg><use href="#fullIcon"/></svg></button>
+                <div class="row deckDownloads" role="group" aria-label="Download pitch deck">
+                  <button class="text" data-file="deck" data-download aria-label="Download PDF">
+                    <svg><use href="#download"/></svg><span>PDF<small id="pdfSize"></small></span>
+                  </button>
+                  <button class="text" id="powerPoint" data-file="pptx" data-download aria-label="Download animated PowerPoint" hidden>
+                    <svg><use href="#download"/></svg><span>PowerPoint<small id="pptxSize"></small></span>
+                  </button>
                 </div>
+                <button id="expand" class="icon" aria-label="Expand slides"><svg><use href="#fullIcon"/></svg></button>
               </div>
             </div>
           </div>

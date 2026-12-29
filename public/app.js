@@ -208,6 +208,10 @@ async function reviewer() {
   $('tagline').textContent = data.details.tagline
   $('summary').textContent = data.details.description
   $('duration').textContent = data.details.duration
+  const deckSize = (bytes) => (bytes / 1048576).toFixed(1) + ' MiB'
+  $('pdfSize').textContent = deckSize(data.sizes.deck)
+  $('powerPoint').hidden = !data.sizes.pptx
+  if (data.sizes.pptx) $('pptxSize').textContent = 'Animated · ' + deckSize(data.sizes.pptx)
   $('version').textContent = 'v' + data.version
   $('winSize').textContent = 'ZIP · ' + Math.round(data.sizes.windows / 1048576) + ' MiB'
   $('linuxSize').textContent = 'TAR.GZ · ' + Math.round(data.sizes.linux / 1048576) + ' MiB'
@@ -444,6 +448,7 @@ const names = {
   access: 'Invitation opened',
   slides: 'Deck viewer',
   deck: 'Deck PDF',
+  pptx: 'Deck PowerPoint',
   guide: 'Setup notes',
   trailer: 'Trailer stream',
   mp4: 'Trailer MP4',
